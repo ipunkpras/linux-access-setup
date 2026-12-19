@@ -76,12 +76,12 @@ ui_menu() {
       UP)
         (( selected > 0 )) || continue
         old_selected=$selected
-        ((selected-=1))
+        selected=$((selected - 1))
         ;;
       DOWN)
         (( selected < ${#options[@]}-1 )) || continue
         old_selected=$selected
-        ((selected+=1))
+        selected=$((selected + 1))
         ;;
       SELECT)
         UI_RESULT=$selected
