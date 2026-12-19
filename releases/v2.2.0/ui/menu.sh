@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Incremental keyboard menu: arrows or j/k, Enter to select, q/Esc to go back.
-# If stdin/stdout are not a TTY, fall back to numbered prompts.
+# No full-screen clear/redraw is performed while moving the selection.
 ui_menu_render_option() {
   local index="$1" selected="$2"
   if (( index == selected )); then
@@ -29,10 +29,11 @@ ui_menu() {
     return 0
   fi
 
-  # Draw static menu chrome once. Save the first option row; navigation only
-  # repaints the old and new selection rows instead of clearing the screen.
   UI_MENU_OPTIONS=("${options[@]}")
   printf '\n  %s%s%s\n\n' "$UI_BOLD" "$title" "$UI_RESET"
+
+  # Save the first option row as the repaint origin. The header and footer
+  # remain untouched for the lifetime of this menu.
   printf '\033[s'
   for i in "${!options[@]}"; do ui_menu_render_option "$i" "$selected"; done
   printf '\n'
@@ -43,51 +44,61 @@ ui_menu() {
   while true; do
     key=''
     IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
+
     case "$key" in
       $'\x1b')
+        # Distinguish a lone Esc (Back) from CSI arrow-key sequences.
         seq=''
-        IFS= read -rsn2 -t 0.15 seq || true
-        case "$seq" in
-          '[A')
-            (( selected > 0 )) || continue
-            old_selected=$selected
-            ((selected-=1))
-            ;;
-          '[B')
-            (( selected < ${#options[@]}-1 )) || continue
-            old_selected=$selected
-            ((selected+=1))
-            ;;
-          *) printf '\033[?25h'; return 1 ;;
-        esac
+        if IFS= read -rsn1 -t 0.08 seq; then
+          if [[ "$seq" == "[" ]]; then
+            key=''
+            IFS= read -rsn1 -t 0.08 key || key=''
+            case "$key" in
+              A) key="UP" ;;
+              B) key="DOWN" ;;
+              *) key="BACK" ;;
+            esac
+          else
+            key="BACK"
+          fi
+        else
+          key="BACK"
+        fi
         ;;
-      k|K)
+      k|K) key="UP" ;;
+      j|J) key="DOWN" ;;
+      q|Q) key="BACK" ;;
+      '')  key="SELECT" ;;
+      *)   continue ;;
+    esac
+
+    case "$key" in
+      UP)
         (( selected > 0 )) || continue
         old_selected=$selected
         ((selected-=1))
         ;;
-      j|J)
+      DOWN)
         (( selected < ${#options[@]}-1 )) || continue
         old_selected=$selected
         ((selected+=1))
         ;;
-      '')
+      SELECT)
         UI_RESULT=$selected
         printf '\033[?25h'
         return 0
         ;;
-      q|Q)
+      BACK)
         printf '\033[?25h'
         return 1
         ;;
-      *) continue ;;
     esac
 
+    # Repaint only the old and new option rows; never clear the screen.
     printf '\033[u\033[%dB\033[2K' "$old_selected"
     ui_menu_render_option "$old_selected" -1
     printf '\033[u\033[%dB\033[2K' "$selected"
     ui_menu_render_option "$selected" "$selected"
-    # Return cursor below the footer: N options + blank line + rule + footer.
     printf '\033[u\033[%dB' "$(( ${#options[@]} + 3 ))"
   done
 }
