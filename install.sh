@@ -5,12 +5,14 @@ set -Eeuo pipefail
 IFS=$'\n\t'
 
 APP_NAME="linux-access-manager"
-APP_VERSION="2.1.1"
+APP_VERSION="2.2.0"
 INSTALL_DIR="/opt/${APP_NAME}"
 BIN_LINK="/usr/local/bin/lam"
 ARCHIVE_NAME="linux-access-manager-v2.1.zip"
 ARCHIVE_URL="https://raw.githubusercontent.com/ipunkpras/linux-access-setup/main/${ARCHIVE_NAME}"
 EXPECTED_SHA256="f835f18de54a67c8744a14a07480fb9777947f31236de2aab7923c64c8254a47"
+MENU_PATCH_URL="https://raw.githubusercontent.com/ipunkpras/linux-access-setup/main/releases/v2.2.0/ui/menu.sh"
+EXPECTED_MENU_SHA256="70a7b9781a9e879b87db88bf9f5a7a1bd4064a3306c2aabf72c76cdc826c45fb"
 
 say()  { printf '\033[1;34m[INFO]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[WARN]\033[0m %s\n' "$*" >&2; }
@@ -88,8 +90,25 @@ LAM_SCRIPT="$(find "$TMP_DIR/extracted" -type f -path '*/linux-access-manager-v2
 [[ -n "$LAM_SCRIPT" ]] || die "Expected LAM entrypoint was not found in the archive."
 SOURCE_DIR="$(dirname "$LAM_SCRIPT")"
 
-# Hotfix: resolve the real entrypoint path so the /usr/local/bin/lam symlink
-# correctly loads modules from /opt/linux-access-manager/core and /ui.
+# Apply the versioned incremental TUI renderer. The patch is checksum-pinned.
+say "Downloading incremental TUI renderer..."
+if command -v curl >/dev/null 2>&1; then
+  curl --fail --location --silent --show-error --retry 3 \
+    "$MENU_PATCH_URL" -o "$TMP_DIR/menu.sh"
+else
+  wget -q --tries=3 "$MENU_PATCH_URL" -O "$TMP_DIR/menu.sh"
+fi
+if command -v sha256sum >/dev/null 2>&1; then
+  MENU_SHA256="$(sha256sum "$TMP_DIR/menu.sh" | awk '{print $1}')"
+elif command -v shasum >/dev/null 2>&1; then
+  MENU_SHA256="$(shasum -a 256 "$TMP_DIR/menu.sh" | awk '{print $1}')"
+else
+  MENU_SHA256="$(openssl dgst -sha256 "$TMP_DIR/menu.sh" | awk '{print $NF}')"
+fi
+[[ "$MENU_SHA256" == "$EXPECTED_MENU_SHA256" ]] || die "TUI renderer SHA-256 verification failed."
+install -m 0644 "$TMP_DIR/menu.sh" "$SOURCE_DIR/ui/menu.sh"
+
+# Fix launcher path resolution for the /usr/local/bin/lam symlink and bump version.
 PATCHED_LAM="$TMP_DIR/lam.patched"
 while IFS= read -r line || [[ -n "$line" ]]; do
   case "$line" in
@@ -97,11 +116,11 @@ while IFS= read -r line || [[ -n "$line" ]]; do
       printf '%s\n' 'LAM_ENTRY="$(readlink -f -- "${BASH_SOURCE[0]}")"'
       printf '%s\n' 'LAM_ROOT="$(cd -- "$(dirname -- "$LAM_ENTRY")" && pwd -P)"'
       ;;
-    'LAM_VERSION="2.1.0"')
-      printf '%s\n' 'LAM_VERSION="2.1.1"'
+    'LAM_VERSION='*)
+      printf '%s\n' 'LAM_VERSION="2.2.0"'
       ;;
-    '# Linux Access Manager v2.1.0 - Native Bash TUI')
-      printf '%s\n' '# Linux Access Manager v2.1.1 - Native Bash TUI'
+    '# Linux Access Manager '*)
+      printf '%s\n' '# Linux Access Manager v2.2.0 - Incremental Bash TUI'
       ;;
     *) printf '%s\n' "$line" ;;
   esac
