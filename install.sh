@@ -12,7 +12,7 @@ ARCHIVE_NAME="linux-access-manager-v2.1.zip"
 ARCHIVE_URL="https://raw.githubusercontent.com/ipunkpras/linux-access-setup/main/${ARCHIVE_NAME}"
 EXPECTED_SHA256="f835f18de54a67c8744a14a07480fb9777947f31236de2aab7923c64c8254a47"
 MENU_PATCH_URL="https://raw.githubusercontent.com/ipunkpras/linux-access-setup/main/releases/v2.2.1/ui/menu.sh"
-EXPECTED_MENU_SHA256="848ebef778c99ef76e78c8c5d40c955db114cfeb6ea5a47b86531b846dfff7b8"
+EXPECTED_MENU_SHA256="3665a3537b345de024d2c41c40e33c70cefacfb153220fd1714c3dc282fc7152"
 
 say()  { printf '\033[1;34m[INFO]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[WARN]\033[0m %s\n' "$*" >&2; }
