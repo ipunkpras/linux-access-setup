@@ -5,14 +5,14 @@ set -Eeuo pipefail
 IFS=$'\n\t'
 
 APP_NAME="linux-access-manager"
-APP_VERSION="2.2.0"
+APP_VERSION="2.2.1"
 INSTALL_DIR="/opt/${APP_NAME}"
 BIN_LINK="/usr/local/bin/lam"
 ARCHIVE_NAME="linux-access-manager-v2.1.zip"
 ARCHIVE_URL="https://raw.githubusercontent.com/ipunkpras/linux-access-setup/main/${ARCHIVE_NAME}"
 EXPECTED_SHA256="f835f18de54a67c8744a14a07480fb9777947f31236de2aab7923c64c8254a47"
-MENU_PATCH_URL="https://raw.githubusercontent.com/ipunkpras/linux-access-setup/main/releases/v2.2.0/ui/menu.sh"
-EXPECTED_MENU_SHA256="70a7b9781a9e879b87db88bf9f5a7a1bd4064a3306c2aabf72c76cdc826c45fb"
+MENU_PATCH_URL="https://raw.githubusercontent.com/ipunkpras/linux-access-setup/main/releases/v2.2.1/ui/menu.sh"
+EXPECTED_MENU_SHA256="848ebef778c99ef76e78c8c5d40c955db114cfeb6ea5a47b86531b846dfff7b8"
 
 say()  { printf '\033[1;34m[INFO]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[WARN]\033[0m %s\n' "$*" >&2; }
@@ -117,10 +117,10 @@ while IFS= read -r line || [[ -n "$line" ]]; do
       printf '%s\n' 'LAM_ROOT="$(cd -- "$(dirname -- "$LAM_ENTRY")" && pwd -P)"'
       ;;
     'LAM_VERSION='*)
-      printf '%s\n' 'LAM_VERSION="2.2.0"'
+      printf '%s\n' 'LAM_VERSION="2.2.1"'
       ;;
     '# Linux Access Manager '*)
-      printf '%s\n' '# Linux Access Manager v2.2.0 - Incremental Bash TUI'
+      printf '%s\n' '# Linux Access Manager v2.2.1 - Incremental Bash TUI'
       ;;
     'lam_cleanup() {')
       printf '%s\n' "$line"
