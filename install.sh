@@ -122,6 +122,10 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     '# Linux Access Manager '*)
       printf '%s\n' '# Linux Access Manager v2.2.0 - Incremental Bash TUI'
       ;;
+    'lam_cleanup() {')
+      printf '%s\n' "$line"
+      printf '%s\n' "  printf '\\033[?25h'"
+      ;;
     *) printf '%s\n' "$line" ;;
   esac
 done < "$LAM_SCRIPT" > "$PATCHED_LAM"
