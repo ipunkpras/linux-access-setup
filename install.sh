@@ -5,7 +5,7 @@ set -Eeuo pipefail
 IFS=$'\n\t'
 
 APP_NAME="linux-access-manager"
-APP_VERSION="2.1.0"
+APP_VERSION="2.1.1"
 INSTALL_DIR="/opt/${APP_NAME}"
 BIN_LINK="/usr/local/bin/lam"
 ARCHIVE_NAME="linux-access-manager-v2.1.zip"
@@ -88,6 +88,27 @@ LAM_SCRIPT="$(find "$TMP_DIR/extracted" -type f -path '*/linux-access-manager-v2
 [[ -n "$LAM_SCRIPT" ]] || die "Expected LAM entrypoint was not found in the archive."
 SOURCE_DIR="$(dirname "$LAM_SCRIPT")"
 
+# Hotfix: resolve the real entrypoint path so the /usr/local/bin/lam symlink
+# correctly loads modules from /opt/linux-access-manager/core and /ui.
+PATCHED_LAM="$TMP_DIR/lam.patched"
+while IFS= read -r line || [[ -n "$line" ]]; do
+  case "$line" in
+    'LAM_ROOT='*)
+      printf '%s\n' 'LAM_ENTRY="$(readlink -f -- "${BASH_SOURCE[0]}")"'
+      printf '%s\n' 'LAM_ROOT="$(cd -- "$(dirname -- "$LAM_ENTRY")" && pwd -P)"'
+      ;;
+    'LAM_VERSION="2.1.0"')
+      printf '%s\n' 'LAM_VERSION="2.1.1"'
+      ;;
+    '# Linux Access Manager v2.1.0 - Native Bash TUI')
+      printf '%s\n' '# Linux Access Manager v2.1.1 - Native Bash TUI'
+      ;;
+    *) printf '%s\n' "$line" ;;
+  esac
+done < "$LAM_SCRIPT" > "$PATCHED_LAM"
+install -m 0755 "$PATCHED_LAM" "$LAM_SCRIPT"
+
+# Validate all shell sources before touching the current installation.
 while IFS= read -r -d '' script; do
   bash -n "$script" || die "Bash syntax check failed: $script"
 done < <(find "$SOURCE_DIR" -type f -name '*.sh' -print0)
@@ -98,6 +119,7 @@ mkdir -p "$STAGE_DIR"
 cp -a "$SOURCE_DIR/." "$STAGE_DIR/"
 chmod 0755 "$STAGE_DIR/lam"
 
+# Keep the previous version for rollback; swap only after validation succeeds.
 if [[ -e "$INSTALL_DIR" ]]; then
   mv -- "$INSTALL_DIR" "$BACKUP_DIR"
 fi
