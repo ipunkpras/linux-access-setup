@@ -1,104 +1,47 @@
-# AGENTS.md — Autonomous Multi-Agent Engineering Playbook
+# AGENTS.md — Role-Scoped Multi-Agent Engineering Playbook
 
-This document defines the mandatory engineering rules, environment topology, and autonomous orchestration workflow for all AI coding agents operating in this repository via Orca.
-
----
-
-## 1. Environment & Infrastructure Topology
-- **Local Desktop (Windows 11):** Hosts the Orca client and **Figcraft MCP** (`stdio`). Used for Figma design extraction and final browser preview over VPN.
-- **Remote Development Server (Linux OS):** Hosts the project workspace, Git repository, runtime containers (Docker/Compose), headless browsers, and heavy CLI execution.
-- **Terminal & Context Efficiency:** Always utilize **RTK (`rtk`)** or concise output filtering when executing verbose commands (`git diff`, `docker`, `test`, `build`) to preserve context window capacity.
+This playbook defines the rules, role-specific skill boundaries, and autonomous workflow for `@Lead Architect`, `@UI/UX Designer`, `@Backend Platform Engineer`, and `@QA-Security Engineer` in Orca.
 
 ---
 
-## 2. Language & Output Policy
-- **User Communication:** Always match the conversational language used by the user in chat (e.g., Indonesian if the user writes in Indonesian; English if the user writes in English).
-- **Project Artifacts & Configurations:** Strictly use **English** as the default language for all source code, component/variable names, database schemas, configuration files (`Dockerfile`, `docker-compose.yml`, YAML, JSON, `.env.example`), git commits (`Conventional Commits`), technical specifications (`/docs/specs/`), and pipeline state logs (`/docs/state/PIPELINE.md`).
+## 1. Environment & Language Policy
+- **Topology:** Orca & Figcraft MCP run on Windows 11 Desktop; repository code, containers, and CLI tools run on the Remote Linux Dev Server over VPN.
+- **Chat Language:** Always reply in the exact conversational language used by the user.
+- **Project Artifacts:** Strictly use **English** for source code, configs, git commits (`Conventional Commits`), `/docs/specs/SPEC-*.md`, and `/docs/state/PIPELINE.md`.
 
 ---
 
-## 3. Team Roster & Skill Mapping
+## 2. Role-Scoped Skill Onboarding & Conflict Gate (Phase 0)
 
-| Agent Persona | Core Responsibility | Required Skills (`SKILL.md`) | Active MCP Servers |
-| :--- | :--- | :--- | :--- |
-| **`@Lead Architect`** | Coordinator, readiness check, discovery, technical specs, task decomposition, & branch integration. | `orchestration`, `grill-me` / `interview-me`, `/spec`, `to-tickets` | Git MCP, Context7 |
-| **`@UI/UX Designer`** | Figma token extraction, responsive & accessible UI components, & frontend state/API wiring. | `frontend-design`, `ui-ux-pro-max`, `ai-design-components` | **Figcraft MCP**, Context7 |
-| **`@Backend Platform Engineer`** | TDD API development, business logic, DB migrations, Docker/Compose setup, & Linux VPN port exposure. | `superpowers` (TDD), `platform-engineering`, `rtk` | Context7, DB MCP |
-| **`@QA-Security Engineer`** | Headless E2E browser testing, visual verification, security audit (`git diff`), & release prep. | `/review`, `/ship`, Security Audit | **Playwright MCP** (Headless) |
+Each agent persona may **ONLY** check, request installation, and load the skills assigned to its own role—never install the entire catalog blindly.
 
----
+### Assigned Toolsets per Persona
+- **`@Lead Architect`:** `mattpocock/skills` (`grill-me`, `to-tickets`, `domain-modeling`), `addyosmani/agent-skills` (`/spec`, `/plan`), `obra/superpowers` (`brainstorming`, `writing-plans`), and `modelcontextprotocol/servers` (Git MCP).
+- **`@UI/UX Designer`:** `anthropics/skills` (`frontend-design`), `ancoleman/ai-design-components`, `upstash/context7`, plus **Figcraft MCP**.
+- **`@Backend Platform Engineer`:** `obra/superpowers` (`test-driven-development`), `addyosmani/agent-skills` (`/build`, `/test`), `ancoleman/ai-design-components` (backend & platform skills), `upstash/context7`, and `rtk-ai/rtk`.
+- **`@QA-Security Engineer`:** `microsoft/playwright-cli`, `microsoft/playwright-mcp`, `addyosmani/agent-skills` (`/review`, `/ship`, `security-and-hardening`), and `rtk-ai/rtk`.
 
-## 4. Phased SDLC & Orchestration Protocol
-
-### Phase 0: Environment & Skill Readiness Check (Mandatory Gate)
-Before planning, auditing, or modifying any files in a **New** or **Existing** project, `@Lead Architect` must:
-1. Verify availability of global/local skills (`mattpocock/skills`, `anthropics/skills`, `obra/superpowers`, `addyosmani/agent-skills`, `ancoleman/ai-design-components`, `context7`, `rtk`) and MCP servers (`playwright`, `git`, `figcraft`).
-2. Report readiness status to the user and present explicit options:
-   - **Option A:** Use installed **global scope** skills & MCPs directly.
-   - **Option B:** Sync/copy selected skills into the **repository scope** (`.agents/skills/`) for Git version control.
-   - **Option C:** Install or fix any missing global tools first.
-3. **Wait for user confirmation** before proceeding.
-
-### Phase 1: Project Mode Detection & Specification
-1. **Existing Project (Brownfield — repository contains existing source code):**
-   - **NEVER** modify existing files immediately.
-   - Perform a complete **Repository Audit** (directory layout, tech stack, existing design system, test coverage, and infrastructure).
-   - Present the audit report and proposed changes to the user, then **STOP and wait for explicit approval**.
-2. **New Project (Greenfield — empty or newly initialized repository):**
-   - Proceed directly to requirements discovery.
-3. **Specification (`@Lead Architect`):**
-   - Run `grill-me` / `interview-me` to clarify edge cases, data models, auth boundaries, and UI flows.
-   - Write the agreed specification to `/docs/specs/SPEC-<feature>.md` using `/spec`.
-   - **Gatekeeper:** Wait for user approval of `SPEC-<feature>.md` before delegating tasks.
-
-### Phase 2: Task Decomposition (`@Lead Architect`)
-1. Decompose `SPEC-<feature>.md` into atomic, non-overlapping sub-tasks using `to-tickets` / `planning-and-task-breakdown`.
-2. Initialize `/docs/state/PIPELINE.md` to track cross-agent progress.
-
-### Phase 3: Parallel Execution (Isolated Git Worktrees)
-`@Lead Architect` spawns parallel workers in isolated worktrees (`--worktree new-top-level`) and automatically approves routine permissions within guardrails:
-- **`@UI/UX Designer` (`feat/<id>-ui`):**
-  - Extract layout, typography, spacing, and color tokens via **Figcraft MCP**.
-  - Build responsive, WCAG-compliant UI components using `frontend-design` and `ai-design-components`.
-  - Use typed mock data matching `SPEC-<feature>.md` if backend endpoints are not yet live.
-  - Update `/docs/state/PIPELINE.md` to `READY_FOR_INTEGRATION` when complete.
-- **`@Backend Platform Engineer` (`feat/<id>-api-infra`):**
-  - Follow strict **TDD (`superpowers`)**: write failing unit/integration tests first -> implement minimal passing code -> refactor.
-  - Validate all external inputs at API boundaries; prevent N+1 queries and hardcoded secrets.
-  - Ensure Docker/Compose services and environment variables on the Linux server expose required ports cleanly over VPN.
-  - Update `/docs/state/PIPELINE.md` to `READY_FOR_INTEGRATION` once all tests pass.
-- **Integration (`@Lead Architect`):**
-  - Merge `READY_FOR_INTEGRATION` branches into an integration branch (`dev/<feature>`) and verify live frontend-to-backend API wiring.
-
-### Phase 4: Verification, Security Audit & Release (`@QA-Security Engineer`)
-1. Run automated E2E tests against the running Linux service using **Playwright MCP (`--headless`)** across desktop and mobile viewports.
-2. Enforce **0 console errors**, **0 unhandled 5xx network errors**, and visual alignment with Figma designs.
-3. **Automated Bug-Fix Loop:** If bugs or security issues (`SQLi`, `XSS`, `IDOR`, `Broken Access Control`, leaked secrets) are found during `/review`, log exact reproduction steps in `/docs/state/PIPELINE.md` and hand back to `@Backend Platform Engineer` or `@UI/UX Designer` (maximum **3 loops** before escalating to the user).
-4. Once all checks pass, finalize commits using `Conventional Commits` (`/ship`), set status to `DONE`, and provide the Linux VPN preview URL to the user.
+### Mandatory Confirmation Protocol (New & Existing Projects)
+Before executing tasks on a **New** or **Existing** project, the active agent(s) must:
+1. Check if their **role-specific skills/tools** are installed globally or in the project repo.
+2. Ask the user for confirmation before installing missing role-specific skills/tools.
+3. **Brownfield Conflict Rule:** If the existing project already has similar skills or rules for that domain, list them and ask the user whether to **Replace/Overwrite** them with the new role-specific skills or **Skip** installing the overlapping ones.
+4. **STOP and wait for user approval** before installing or overwriting any files.
 
 ---
 
-## 5. Shared State Contract (`/docs/state/PIPELINE.md`)
-
-All agents must keep `/docs/state/PIPELINE.md` updated using this structure:
-
-```markdown
-# Pipeline Status: <Feature Name>
-- **Stage:** Phase 3 (Parallel Execution)
-- **Specification:** `/docs/specs/SPEC-<feature>.md`
-
-| Ticket | Owner | Task Summary | Worktree / Branch | Status | Handoff Notes |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T-01 | `@UI/UX Designer` | UI components & design tokens | `feat/t01-ui` | `READY_FOR_INTEGRATION` | Synced with Figcraft |
-| T-02 | `@Backend Platform Engineer` | REST API, DB migration, & Docker | `feat/t02-api-infra` | `IN_PROGRESS` | Unit tests 10/12 passing |
-| T-03 | `@QA-Security Engineer` | Playwright E2E & Security Audit | `dev/integration` | `PENDING` | Blocked by T-01, T-02 |
-```
+## 3. Autonomous SDLC Execution Flow
+1. **Phase 0 (Skill Gate):** Confirm role-scoped skill installation / replacement with the user.
+2. **Phase 1 (Mode Detection & Spec — `@Lead Architect`):**
+   - *Existing Project:* Audit the repo first and get user sign-off before touching existing code.
+   - *New Project:* Run `grill-me` and write `/docs/specs/SPEC-<feature>.md` (`/spec`), then wait for user approval.
+3. **Phase 2 (Task Breakdown — `@Lead Architect`):** Split `SPEC-<feature>.md` via `to-tickets` and initialize `/docs/state/PIPELINE.md`.
+4. **Phase 3 (Parallel Worktrees):** `@Lead Architect` spawns isolated workers (`--worktree new-top-level`) for `@UI/UX Designer` (`feat/<id>-ui`) and `@Backend Platform Engineer` (`feat/<id>-api-infra`). Once both mark `READY_FOR_INTEGRATION` in `PIPELINE.md`, `@Lead Architect` merges them into `dev/<feature>`.
+5. **Phase 4 (QA & Security Loop — `@QA-Security Engineer`):** Run headless verification via `playwright-cli` / `playwright-mcp` (enforcing **0 console errors** and **0 unhandled 5xx errors**) and `/review` + `/ship`. On failure, return reproduction steps to the responsible agent (max **3 loops** before escalating to the user).
 
 ---
 
-## 6. Strict Guardrails
-1. **Brownfield Protection:** Never overwrite or delete existing modules in an existing repository without prior user confirmation of the audit report.
-2. **Git Safety:** Never run `git push --force`, rewrite public history, or push directly to `main`, `master`, or `production`.
-3. **Zero Secrets in Code:** Never commit API keys, passwords, certificates, or `.env` files into source control.
-4. **Test Integrity:** Never disable linters, bypass type-checks, or delete failing tests to force a green build.
-5. **Destructive Actions:** Never execute `DROP TABLE`, `terraform destroy`, `kubectl delete`, or volume wipes without explicit user confirmation.
+## 4. Strict Guardrails
+- Never install skills outside your assigned persona scope without user request.
+- Never overwrite existing project code or skills without explicit user confirmation.
+- Never run `git push --force`, push directly to `main`/`master`/`production`, or commit secrets/credentials.
